@@ -24,12 +24,12 @@ sys.path.append("../")
 from .data_utils import rectify_inplane_rotation, random_crop, random_flip, get_nearest_pose_ids
 from .llff_data_utils import load_llff_data, batch_parse_llff_poses
 import random
-# from gnt.data_loaders.create_haze.create_hazy import gen_haze
+from gnt.data_loaders.create_haze.create_hazy import gen_haze
 from gnt.data_loaders.create_blur.gen_blur import motion_gen_blur, defocus_gen_blur
 from gnt.data_loaders.create_dark.create_dark import process_image
 from gnt.data_loaders.create_rain.create_rain import create_rain
 # from gnt.data_loaders.create_noise.create_noise import burst_noise
-# from gnt.data_loaders.create_snow.create_snow import snow_sim
+from gnt.data_loaders.create_snow.create_snow import snow_sim
 
 class IBRNetCollectedDatasetDynamic(Dataset):
     def __init__(self, args, mode, random_crop=True, **kwargs):
