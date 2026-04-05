@@ -232,11 +232,11 @@ class GNT(nn.Module):
             nn.Linear(args.netwidth, args.netwidth),
         )
 
-        self.glodeg_fc = nn.Sequential(
-            nn.Linear(global_degrad_ch, args.netwidth // 8),
-            nn.ReLU(),
-            nn.Linear(args.netwidth // 8, args.netwidth),
-        )
+        # self.glodeg_fc = nn.Sequential(
+        #     nn.Linear(global_degrad_ch, args.netwidth // 8),
+        #     nn.ReLU(),
+        #     nn.Linear(args.netwidth // 8, args.netwidth),
+        # )
 
         self.spadeg_fc = nn.Sequential(
             nn.Linear(spatial_degrad_ch, args.netwidth // 8),
@@ -300,7 +300,7 @@ class GNT(nn.Module):
             periodic_fns=[torch.sin, torch.cos],
         )
 
-    def forward(self, rgb_feat, ray_diff, mask, pts, ray_d, global_degrad, spatial_degrad):
+    def forward(self, rgb_feat, ray_diff, mask, pts, ray_d, spatial_degrad):
         # compute positional embeddings
         viewdirs = ray_d
         viewdirs = viewdirs / torch.norm(viewdirs, dim=-1, keepdim=True)
@@ -315,11 +315,11 @@ class GNT(nn.Module):
 
         # project rgb features to netwidth
         rgb_feat = self.rgbfeat_fc(rgb_feat)
-        global_degrad = self.glodeg_fc(global_degrad).unsqueeze(0).unsqueeze(0)
+        # global_degrad = self.glodeg_fc(global_degrad).unsqueeze(0).unsqueeze(0)
         spatial_degrad = self.spadeg_fc(spatial_degrad)
         # q_init -> maxpool
         q = rgb_feat.max(dim=2)[0]
-        q = global_degrad + q
+        # q = global_degrad + q
         # transformer modules
         for i, (crosstrans, q_fc, selftrans) in enumerate(
             zip(self.view_crosstrans, self.q_fcs, self.view_selftrans)

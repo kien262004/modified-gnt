@@ -248,7 +248,7 @@ def render_rays(
     # pixel_mask = (
     #     mask[..., 0].sum(dim=2) > 1
     # )  # [N_rays, N_samples], should at least have 2 observations
-    rgb = model.net_coarse(rgb_feat, ray_diff, mask, pts, ray_d, global_degrad, deg_feat)
+    rgb = model.net_coarse(rgb_feat, ray_diff, mask, pts, ray_d, deg_feat)
     if ret_alpha:
         rgb, weights = rgb[:, 0:3], rgb[:, 3:]
         depth_map = torch.sum(weights * z_vals, dim=-1)
@@ -280,9 +280,9 @@ def render_rays(
         # )  # [N_rays, N_samples]. should at least have 2 observations
 
         if single_net:
-            rgb = model.net_coarse(rgb_feat_sampled, ray_diff, mask, pts, ray_d, global_degrad, deg_feat)
+            rgb = model.net_coarse(rgb_feat_sampled, ray_diff, mask, pts, ray_d, deg_feat)
         else:
-            rgb = model.net_fine(rgb_feat_sampled, ray_diff, mask, pts, ray_d, global_degrad, deg_feat)
+            rgb = model.net_fine(rgb_feat_sampled, ray_diff, mask, pts, ray_d, deg_feat)
         rgb, weights = rgb[:, 0:3], rgb[:, 3:]
         depth_map = torch.sum(weights * z_vals, dim=-1)
         ret["outputs_fine"] = {"rgb": rgb, "weights": weights, "depth": depth_map}
