@@ -104,7 +104,8 @@ class Attention2D(nn.Module):
         attn = torch.softmax(attn, dim=-2)
         attn = self.dp(attn)
 
-        x = ((self.gate_fc(gamma) * v + pos + beta) * attn).sum(dim=2)
+        x = self.gate_fc(gamma) * v + pos + beta
+        x = ((x) * attn).sum(dim=2)
         x = self.dp(self.out_fc(x))
         return x
 
@@ -232,15 +233,15 @@ class GNT(nn.Module):
         )
 
         self.glodeg_fc = nn.Sequential(
-            nn.Linear(global_degrad_ch, args.netwidth),
+            nn.Linear(global_degrad_ch, args.netwidth // 8),
             nn.ReLU(),
-            nn.Linear(args.netwidth, args.netwidth),
+            nn.Linear(args.netwidth // 8, args.netwidth),
         )
 
         self.spadeg_fc = nn.Sequential(
-            nn.Linear(spatial_degrad_ch, args.netwidth),
+            nn.Linear(spatial_degrad_ch, args.netwidth // 8),
             nn.ReLU(),
-            nn.Linear(args.netwidth, args.netwidth),
+            nn.Linear(args.netwidth // 8, args.netwidth),
         )
 
         # NOTE: Apologies for the confusing naming scheme, here view_crosstrans refers to the view transformer, while the view_selftrans refers to the ray transformer

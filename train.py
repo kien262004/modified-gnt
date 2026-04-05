@@ -108,16 +108,16 @@ def train(args):
                 1.0 * args.N_rand * args.num_source_views / train_data["src_rgbs"][0].shape[0]
             )
             
-            rand_batch = ray_sampler.random_sample(
+            ray_batch = ray_sampler.random_sample(
                 N_rand,
                 sample_mode=args.sample_mode,
                 center_ratio=args.center_ratio,
             )
 
             # thêm thông tin patch nữa
-            patch_batch = ray_sampler.patch_sample()
+            # patch_batch = ray_sampler.patch_sample()
 
-            ray_batch = ray_sampler.concat_sample(patch_batch, rand_batch)
+            # ray_batch = ray_sampler.concat_sample(patch_batch, rand_batch)
             
             featmaps = model.feature_net(ray_batch["src_rgbs"].squeeze(0).permute(0, 3, 1, 2))
             
