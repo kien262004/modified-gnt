@@ -79,10 +79,7 @@ class Attention2D(nn.Module):
             nn.Linear(dim, dim // 8),
             nn.ReLU(),
             nn.Linear(dim // 8, 2*dim),
-        )
-
-        self.gate_fc = nn.Sigmoid()
-        
+        )        
         
         self.out_fc = nn.Linear(dim, dim)
         self.dp = nn.Dropout(dp_rate)
@@ -93,18 +90,17 @@ class Attention2D(nn.Module):
         v = self.v_fc(k)
         d = self.d_fc(spatial_degrad)
         pos = self.pos_fc(pos)
-        attn = k - q[:, :, None, :] + pos
+        attn = k - q[:, :, None, :] + pos + d
 
         gamma, beta = torch.chunk(self.reweight_fc(d), 2, dim=-1)
-        gate = self.gate_fc(d)
         
-        attn = self.attn_fc(attn) * gate
+        attn = self.attn_fc(attn)
         if mask is not None:
             attn = attn.masked_fill(mask == 0, -1e9)
         attn = torch.softmax(attn, dim=-2)
         attn = self.dp(attn)
 
-        x = self.gate_fc(gamma) * v + pos + beta
+        x = (1 + gamma) * v + pos + beta
         x = ((x) * attn).sum(dim=2)
         x = self.dp(self.out_fc(x))
         return x

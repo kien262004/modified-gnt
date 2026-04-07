@@ -108,16 +108,38 @@ def train(args):
                 1.0 * args.N_rand * args.num_source_views / train_data["src_rgbs"][0].shape[0]
             )
             
-            ray_batch = ray_sampler.random_sample(
-                N_rand,
-                sample_mode=args.sample_mode,
-                center_ratio=args.center_ratio,
-            )
-
+            if args.sample_type == 'random':
+                ray_batch = ray_sampler.random_sample(
+                    N_rand,
+                    sample_mode=args.sample_mode,
+                    center_ratio=args.center_ratio,
+                )
+                
+            elif args.sample_type == 'patch':
             # thêm thông tin patch nữa
-            # patch_batch = ray_sampler.patch_sample()
-
-            # ray_batch = ray_sampler.concat_sample(patch_batch, rand_batch)
+                ray_batch = ray_sampler.patch_sample(
+                    N_rand, 
+                    sample_mode=args.sample_mode, 
+                    center_ratio=args.center_ratio, 
+                    patch_size=args.patch_size, 
+                    dilation=args.dilation_sample
+                )
+                
+            elif args.sample_type == 'combine':
+                rand_batch = ray_sampler.random_sample(
+                    N_rand - int(N_rand * args.patch_ratio),
+                    sample_mode=args.sample_mode,
+                    center_ratio=args.center_ratio,
+                )
+                patch_batch = ray_sampler.patch_sample(
+                    int(N_rand * args.patch_ratio),
+                    sample_mode=args.sample_mode, 
+                    center_ratio=args.center_ratio, 
+                    patch_size=args.patch_size, 
+                    dilation=args.dilation_sample
+                )
+                ray_batch = ray_sampler.concat_sample(patch_batch, rand_batch)
+                
             
             featmaps = model.feature_net(ray_batch["src_rgbs"].squeeze(0).permute(0, 3, 1, 2))
             

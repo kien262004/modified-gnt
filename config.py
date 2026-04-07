@@ -205,7 +205,12 @@ def config_parser():
         default=8,
         help="will take every 1/N images as LLFF test set, paper uses 8",
     )
-
+    
+    ##### Addition
     parser.add_argument("--ft_corrup", type=str, default="None")
+    parser.add_argument("--sample_type", type=str, default="random")
+    parser.add_argument("--patch_size", type=int, default=8)
+    parser.add_argument("--dilation_sample", type=int, default=2)
+
 
     return parser

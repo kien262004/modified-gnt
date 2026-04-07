@@ -157,60 +157,69 @@ class RaySamplerSingleImage(object):
         return ret
     
     # Sample patch nhằm giải quyết phần đánh loss patch 
-    def patch_sample(self, patch_size=16, dilation=2):
+    def patch_sample(self, N_rand, patch_size=16, dilation=1, sample_mode='random', center_ratio=0.8):
         """
-        Lấy mẫu một patch pixel liên tục kích thước (patch_size, patch_size)
-        :param patch_size: kích thước cạnh của patch (ví dụ: 16, 32, 64)
-        :return: dictionary chứa các tia ray và rgb của patch
+        Lấy mẫu nhiều patch với tùy chọn tập trung vào trung tâm ảnh.
+        :param N_rand: Tổng số pixel mong muốn.
+        :param patch_size: Kích thước cạnh patch.
+        :param dilation: Độ giãn cách giữa các pixel trong patch (thường = 1 cho VGG/LPIPS).
+        :param sample_mode: 'random' hoặc 'center'.
+        :param center_ratio: Tỉ lệ vùng trung tâm (0.0 -> 1.0).
         """
-        # 1. Chọn ngẫu nhiên tọa độ góc trái trên (top-left)
-        # Đảm bảo patch nằm trọn trong ảnh
-        max_h_range = (patch_size - 1) * dilation + 1
-        max_w_range = (patch_size - 1) * dilation + 1
+        pixels_per_patch = patch_size * patch_size
+        num_patches = max(1, N_rand // pixels_per_patch)
         
-        high_h = self.H - max_h_range
-        high_w = self.W - max_w_range
+        patch_stride = (patch_size - 1) * dilation + 1
         
-        if high_h <= 0 or high_w <= 0:
-            raise Exception("Patch size/dilation quá lớn so với ảnh!")
-        
-        top = np.random.randint(0, high_h)
-        left = np.random.randint(0, high_w)
-    
-        # u, v cách nhau khoảng 'dilation'
-        u, v = np.meshgrid(
-            np.arange(left, left + patch_size * dilation, dilation), 
-            np.arange(top, top + patch_size * dilation, dilation)
-        )
-        
-        u = u.reshape(-1)
-        v = v.reshape(-1)
-
-        # 3. Chuyển đổi tọa độ 2D thành chỉ số 1D (index)
-        # Công thức: index = row * Width + col
-        select_inds = v * self.W + u
-
-        # 4. Trích xuất dữ liệu tương ứng với các chỉ số đã chọn
-        rays_o = self.rays_o[select_inds]
-        rays_d = self.rays_d[select_inds]
-
-        if self.rgb is not None:
-            # Lưu ý: rgb ở đây đang ở dạng [H*W, 3] do reshape ở __init__
-            rgb = self.rgb[select_inds]
-            # Bạn có thể reshape lại thành [1, 3, patch_size, patch_size] bên ngoài hàm này để đưa vào VGG
+        # 1. Xác định giới hạn vùng chọn top-left (H_min, H_max, W_min, W_max)
+        if sample_mode == 'center':
+            # Tính toán offset để đưa vùng chọn vào giữa
+            h_margin = int(self.H * (1 - center_ratio) / 2)
+            w_margin = int(self.W * (1 - center_ratio) / 2)
+            
+            low_h, high_h = h_margin, self.H - h_margin - patch_stride
+            low_w, high_w = w_margin, self.W - w_margin - patch_stride
         else:
-            rgb = None
+            # Chế độ random toàn bộ ảnh
+            low_h, high_h = 0, self.H - patch_stride
+            low_w, high_w = 0, self.W - patch_stride
 
+        # Kiểm tra an toàn nếu patch quá lớn hoặc center_ratio quá nhỏ
+        if high_h <= low_h or high_w <= low_w:
+            low_h, high_h = 0, max(1, self.H - patch_stride)
+            low_w, high_w = 0, max(1, self.W - patch_stride)
+
+        all_select_inds = []
+
+        # 2. Thực hiện lấy mẫu các patch
+        for _ in range(num_patches):
+            top = np.random.randint(low_h, high_h)
+            left = np.random.randint(low_w, high_w)
+
+            # Tạo lưới tọa độ cho patch
+            v_range = torch.arange(top, top + patch_size * dilation, dilation)
+            u_range = torch.arange(left, left + patch_size * dilation, dilation)
+            
+            grid_v, grid_u = torch.meshgrid(v_range, u_range, indexing='ij')
+            
+            inds = grid_v.reshape(-1) * self.W + grid_u.reshape(-1)
+            all_select_inds.append(inds)
+
+        select_inds = torch.cat(all_select_inds, dim=0).long()
+        select_inds = torch.unique(select_inds)
+        # 3. Trích xuất dữ liệu
+        # (Giữ nguyên phần còn lại của hàm giống như trên)
         ret = {
-            "ray_o": rays_o.cuda(),
-            "ray_d": rays_d.cuda(),
+            "ray_o": self.rays_o[select_inds].cuda(),
+            "ray_d": self.rays_d[select_inds].cuda(),
             "camera": self.camera.cuda(),
             "depth_range": self.depth_range.cuda(),
-            "rgb": rgb.cuda() if rgb is not None else None,
+            "rgb": self.rgb[select_inds].cuda() if self.rgb is not None else None,
             "src_rgbs": self.src_rgbs.cuda() if self.src_rgbs is not None else None,
             "src_cameras": self.src_cameras.cuda() if self.src_cameras is not None else None,
             "selected_inds": select_inds,
             "patch_size": patch_size,
+            "num_patches": num_patches
         }
         return ret
 
